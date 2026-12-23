@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>LifePulse · Muse Mock（健康图鉴）</title>
+  <style>
+    :root {
+      --bg: #F4F1EC;
+      --paper: #FFFFFF;
+      --ink: #1C1917;
+      --muted: #78716C;
+      --line: #E7E5E4;
+      --soft: #FAFAF9;
+      --accent: #EA580C;
+      --teal: #0F766E;
+      --pink: #DB2777;
+      --font: "PingFang SC", "SF Pro Text", "Microsoft YaHei UI", sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: linear-gradient(180deg, #EDE8E1, #F7F4EF);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 20px 16px 36px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 390px 1fr; gap: 20px; align-items: start; }
+    .phone {
+      width: 390px; background: #111; border-radius: 42px; padding: 12px;
+      box-shadow: 0 28px 60px rgba(28,25,23,.18); position: sticky; top: 16px;
+    }
+    .screen {
+      background: var(--bg); border-radius: 32px; height: 780px; overflow: hidden;
+      display: flex; flex-direction: column; position: relative;
+    }
+    .status {
+      height: 36px; padding: 10px 22px 0; display: flex; justify-content: space-between;
+      font-size: 12px; font-weight: 700; font-family: var(--mono); flex-shrink: 0;
+    }
+    .top {
+      padding: 4px 14px 8px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .agent {
+      display: flex; align-items: center; gap: 8px; cursor: pointer; border: none; background: transparent; font-family: var(--font);
+    }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(160deg, #FFE4C4, #FDBA74);
+      display: grid; place-items: center; box-shadow: 0 4px 10px rgba(234,88,12,.18);
+      position: relative;
+    }
+    .avatar svg { width: 28px; height: 28px; }
+    .avatar.happy::after {
+      content: ""; position: absolute; inset: -3px; border-radius: 50%;
+      border: 2px solid rgba(249,115,22,.45); animation: pulseRing .9s ease-out;
+    }
+    .agent strong { display: block; font-size: 14px; font-weight: 800; color: var(--ink); text-align: left; }
+    .agent span { font-size: 11px; color: var(--teal); font-weight: 700; }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line);
+      background: #fff; display: grid; place-items: center; cursor: pointer; color: var(--muted); font-size: 14px;
+    }
+    .streak-bar {
+      margin: 0 14px 8px; padding: 8px 10px; border-radius: 14px;
+      background: linear-gradient(100deg, #FFF7ED, #FFEDD5);
+      border: 1px solid #FED7AA; display: none; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .streak-bar.on { display: flex; }
+    .streak-dot {
+      width: 28px; height: 28px; border-radius: 50%; background: #fff;
+      display: grid; place-items: center; font-size: 13px; font-weight: 800; color: var(--accent);
+      box-shadow: 0 2px 6px rgba(234,88,12,.12);
+    }
+    .streak-bar strong { font-size: 12.5px; font-weight: 800; display: block; }
+    .streak-bar em { font-style: normal; font-size: 11px; color: #9A3412; }
+    .warmth {
+      margin-left: auto; font-size: 11px; font-weight: 800; color: var(--accent);
+      background: #fff; border-radius: 999px; padding: 3px 8px; white-space: nowrap; cursor: pointer;
+      border: 1px solid #FED7AA;
+    }
+
+    .main { flex: 1; overflow-y: auto; padding: 0 14px 12px; }
+    .tabbar {
+      flex-shrink: 0; height: 68px; background: rgba(255,255,255,.92); border-top: 1px solid var(--line);
+      display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px 14px; backdrop-filter: blur(10px);
+    }
+    .tbtn {
+      border: none; background: transparent; font-family: var(--font); font-size: 10px; font-weight: 700;
+      color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .tbtn.on { color: var(--ink); }
+    .tbtn .ic { font-size: 16px; line-height: 1; }
+    .view { display: none; }
+    .view.on { display: block; }
+
+    .flow {
+      position: absolute; inset: 0; background: var(--bg); z-index: 20; display: none; flex-direction: column;
+      padding: 28px 20px 24px; text-align: center;
+    }
+    .flow.on { display: flex; }
+    .flow .mascot { width: 88px; height: 88px; margin: 40px auto 16px; }
+    .flow h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; }
+    .flow p { font-size: 14px; color: var(--muted); line-height: 1.55; margin-bottom: 22px; }
+    .pick { display: grid; gap: 10px; text-align: left; }
+    .pick button {
+      border: 1px solid var(--line); background: #fff; border-radius: 18px; padding: 14px; cursor: pointer;
+      font-family: var(--font); box-shadow: 0 6px 16px rgba(28,25,23,.04);
+    }
+    .pick button strong { display: block; font-size: 15px; margin-bottom: 4px; color: var(--ink); }
+    .pick button span { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .primary {
+      margin-top: auto; border: none; border-radius: 999px; padding: 13px 16px; font-size: 15px; font-weight: 800;
+      font-family: var(--font); background: var(--ink); color: #fff; cursor: pointer; width: 100%;
+    }
+
+    .bubbles { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
+    .b {
+      max-width: 88%; padding: 10px 12px; border-radius: 18px; font-size: 13.5px; line-height: 1.5;
+    }
+    .b.ai { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+    .b.me { align-self: flex-end; background: var(--ink); color: #fff; border-bottom-right-radius: 6px; }
+    .b.cheer {
+      align-self: stretch; max-width: 100%;
+      background: linear-gradient(135deg, #FFF7ED, #FFEDD5);
+      border: 1px solid #FDBA74; border-radius: 16px;
+    }
+    .rich {
+      margin-top: 8px; background: var(--soft); border: 1px solid var(--line); border-radius: 14px; padding: 10px;
+    }
+    .rich strong { display: block; font-size: 13px; margin-bottom: 4px; }
+    .rich p { font-size: 12px; color: var(--muted); }
+    .wins { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .win {
+      font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 999px;
+      background: #ECFDF5; color: var(--teal); border: 1px solid #A7F3D0;
+    }
+    .win.off { background: #F5F5F4; color: #A8A29E; border-color: #E7E5E4; }
+    .rowbtns { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .mini {
+      border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 10px;
+      font-size: 11.5px; font-weight: 700; font-family: var(--font); cursor: pointer;
+    }
+    .mini.fill { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .mini.warm { background: #FFF7ED; color: var(--accent); border-color: #FDBA74; }
+    .composer {
+      margin-top: 12px; display: flex; gap: 8px; background: #fff; border: 1px solid var(--line);
+      border-radius: 22px; padding: 6px 6px 6px 14px; align-items: center;
+    }
+    .composer input {
+      flex: 1; border: none; outline: none; font-size: 14px; font-family: var(--font); background: transparent;
+    }
+    .send {
+      width: 34px; height: 34px; border-radius: 50%; border: none; background: var(--ink); color: #fff; cursor: pointer;
+    }
+
+    .card {
+      background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 12px 13px; margin-bottom: 10px;
+    }
+    .card.good {
+      background: linear-gradient(180deg, #F0FDFA, #fff);
+      border-color: #99F6E4;
+    }
+    .card h3 { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+    .card p { font-size: 12.5px; color: #57534E; line-height: 1.5; }
+    .eyebrow { font-size: 11px; font-weight: 800; color: var(--muted); margin-bottom: 8px; letter-spacing: .02em; }
+    .prompt {
+      background: #fff; border: 1px dashed #D6D3D1; border-radius: 14px; padding: 10px 12px;
+      font-size: 12.5px; color: var(--muted); margin-bottom: 10px;
+    }
+    .idea {
+      background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 12px; margin-bottom: 10px;
+      transition: opacity .25s;
+    }
+    .idea.done { opacity: .55; background: #F0FDFA; border-color: #99F6E4; }
+    .idea h4 { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+    .idea p { font-size: 12.5px; color: var(--muted); line-height: 1.45; margin-bottom: 8px; }
+    .goal {
+      background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 12px; margin-bottom: 10px;
+    }
+    .goal .topr { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+    .bar { height: 8px; background: #F5F5F4; border-radius: 999px; overflow: hidden; margin: 8px 0 4px; }
+    .bar i { display: block; height: 100%; background: linear-gradient(90deg, #FB923C, #F97316); border-radius: 999px; transition: width .4s ease; }
+    .pill {
+      font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #FFF7ED; color: var(--accent);
+    }
+    .pill.ok { background: #ECFDF5; color: var(--teal); }
+    .pill.pink { background: #FDF2F8; color: var(--pink); }
+    .week {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 8px 0 2px;
+    }
+    .week span {
+      aspect-ratio: 1; border-radius: 8px; background: #F5F5F4; display: grid; place-items: center;
+      font-size: 9px; font-weight: 800; color: #A8A29E;
+    }
+    .week span.on { background: #FED7AA; color: #9A3412; }
+    .week span.today { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .lib-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 13px;
+    }
+    .lib-item:last-child { border-bottom: 0; }
+    .lib-item span { font-size: 11px; color: var(--muted); }
+
+    /* Lightweight album / 图鉴 */
+    .album {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .stamp {
+      background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 10px 6px 8px;
+      text-align: center; min-height: 96px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .stamp.on {
+      border-color: #FDBA74; box-shadow: 0 6px 14px rgba(234,88,12,.08);
+      background: linear-gradient(180deg, #FFF7ED, #fff);
+    }
+    .stamp.new {
+      animation: stampPop .45s ease;
+      outline: 2px solid #F97316; outline-offset: 1px;
+    }
+    .stamp.lock {
+      background: #F5F5F4; border-style: dashed; opacity: .85;
+    }
+    .stamp .glyph {
+      width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center;
+      font-size: 20px; background: #FFEDD5;
+    }
+    .stamp.lock .glyph { background: #E7E5E4; filter: grayscale(1); opacity: .55; font-size: 16px; }
+    .stamp strong { font-size: 11.5px; font-weight: 800; line-height: 1.2; }
+    .stamp.lock strong { color: #A8A29E; }
+    .stamp em { font-style: normal; font-size: 10px; color: var(--muted); }
+    .stamp-row {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; margin-top: 8px;
+    }
+    .stamp-mini {
+      flex: 0 0 auto; width: 64px; background: #fff; border: 1px solid #FDBA74; border-radius: 12px;
+      padding: 8px 4px; text-align: center;
+    }
+    .stamp-mini .glyph { font-size: 18px; margin-bottom: 2px; }
+    .stamp-mini strong { display: block; font-size: 10px; font-weight: 800; }
+
+    .sheet {
+      position: absolute; inset: 0; background: rgba(28,25,23,.35); z-index: 30; display: none; align-items: flex-end;
+    }
+    .sheet.on { display: flex; }
+    .sheet-card {
+      width: 100%; background: #fff; border-radius: 24px 24px 0 0; padding: 16px 16px 28px; max-height: 78%;
+      overflow-y: auto;
+    }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .sheet-head h2 { font-size: 16px; font-weight: 800; }
+    .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+    .seg button {
+      border: 1px solid var(--line); background: var(--soft); border-radius: 12px; padding: 8px 4px;
+      font-size: 11px; font-weight: 800; font-family: var(--font); color: var(--muted); cursor: pointer;
+    }
+    .seg button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .panel { display: none; }
+    .panel.on { display: block; }
+
+    .toast {
+      position: absolute; left: 16px; right: 16px; top: 56px; z-index: 40;
+      background: #1C1917; color: #fff; border-radius: 18px; padding: 12px;
+      display: none; align-items: center; gap: 10px;
+      box-shadow: 0 16px 40px rgba(28,25,23,.28);
+      transform: translateY(-8px); opacity: 0; transition: .28s ease;
+    }
+    .toast.on { display: flex; transform: translateY(0); opacity: 1; }
+    .toast .face {
+      width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(160deg, #FFE4C4, #FDBA74);
+      display: grid; place-items: center; flex-shrink: 0; font-size: 22px;
+    }
+    .toast strong { display: block; font-size: 13.5px; margin-bottom: 2px; }
+    .toast p { font-size: 11.5px; color: #D6D3D1; line-height: 1.35; }
+    .confetti {
+      position: absolute; inset: 0; pointer-events: none; z-index: 35; overflow: hidden; display: none;
+    }
+    .confetti.on { display: block; }
+    .confetti i {
+      position: absolute; top: -8px; width: 6px; height: 10px; border-radius: 2px;
+      animation: fall 1.1s ease-in forwards;
+    }
+    @keyframes fall { to { transform: translateY(320px) rotate(220deg); opacity: 0; } }
+    @keyframes pulseRing {
+      from { transform: scale(.85); opacity: 1; }
+      to { transform: scale(1.25); opacity: 0; }
+    }
+    @keyframes stampPop {
+      0% { transform: scale(.86); }
+      60% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    .side {
+      background: rgba(255,255,255,.9); border: 1px solid rgba(255,255,255,.95); border-radius: 22px;
+      padding: 18px; box-shadow: 0 12px 28px rgba(28,25,23,.05);
+    }
+    .side h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; }
+    .side p, .side li { font-size: 13.5px; color: #57534E; line-height: 1.65; }
+    .side ul { padding-left: 18px; margin: 8px 0 12px; }
+    .map { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .map div {
+      background: #FAFAF9; border: 1px solid var(--line); border-radius: 14px; padding: 10px;
+      font-size: 12px; color: #57534E;
+    }
+    .map strong { display: block; color: var(--ink); margin-bottom: 3px; font-size: 12.5px; }
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      background: #FFF7ED; color: var(--accent); margin-bottom: 10px;
+    }
+    .note {
+      margin-top: 12px; padding: 12px; border-radius: 14px; background: #FFF7ED; border: 1px solid #FED7AA;
+      font-size: 12.5px; color: #9A3412; line-height: 1.55;
+    }
+    @media (max-width: 900px) {
+      .wrap { grid-template-columns: 1fr; justify-items: center; }
+      .phone { position: relative; top: 0; }
+      .side { width: 100%; max-width: 560px; }
+      .map { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="phone">
+      <div class="screen" id="app">
+        <div class="status"><span>21:08</span><span>5G · 91%</span></div>
+        <div class="confetti" id="confetti"></div>
+        <div class="toast" id="toast">
+          <div class="face" id="toastGlyph">🍽</div>
+          <div>
+            <strong id="toastTitle">解锁图鉴</strong>
+            <p id="toastBody">新贴纸已放进 Library。</p>
+          </div>
+        </div>
+
+        <div class="flow on" id="flow-welcome">
+          <svg class="mascot" viewBox="0 0 100 100"><ellipse cx="50" cy="58" rx="30" ry="26" fill="#FDBA74"/><circle cx="33" cy="38" r="13" fill="#FDBA74"/><circle cx="67" cy="38" r="13" fill="#FDBA74"/><circle cx="50" cy="48" r="22" fill="#FDBA74"/><circle cx="43" cy="46" r="2.5" fill="#1C1917"/><circle cx="57" cy="46" r="2.5" fill="#1C1917"/><ellipse cx="50" cy="54" rx="3.5" ry="2.5" fill="#FB7185"/><path d="M42 60 Q50 66 58 60" fill="none" stroke="#1C1917" stroke-width="2" stroke-linecap="round"/></svg>
+          <h1>你的个人健康助理</h1>
+          <p>按 Muse 的方式合作。完成一小步，就收集一张轻量图鉴贴纸——不是刷分，是把照顾自己变成可见的收藏。</p>
+          <button class="primary" id="toName">继续</button>
+        </div>
+
+        <div class="flow" id="flow-name">
+          <svg class="mascot" viewBox="0 0 100 100"><ellipse cx="50" cy="58" rx="30" ry="26" fill="#FDBA74"/><circle cx="33" cy="38" r="13" fill="#FDBA74"/><circle cx="67" cy="38" r="13" fill="#FDBA74"/><circle cx="50" cy="48" r="22" fill="#FDBA74"/><circle cx="43" cy="46" r="2.5" fill="#1C1917"/><circle cx="57" cy="46" r="2.5" fill="#1C1917"/><ellipse cx="50" cy="54" rx="3.5" ry="2.5" fill="#FB7185"/></svg>
+          <h1>给你的助理起个名字</h1>
+          <p>默认叫「小绒」。你也可以稍后再改。</p>
+          <input id="agentName" value="小绒" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:12px;font-size:16px;font-family:var(--font);margin-bottom:14px;text-align:center;" />
+          <button class="primary" id="toGender">下一步</button>
+        </div>
+
+        <div class="flow" id="flow-gender">
+          <h1 style="margin-top:48px;">这是你的个人档案</h1>
+          <p>只选一次。之后首页只服务你一个人，不会再切换男生/女生模式。</p>
+          <div class="pick">
+            <button data-gender="male"><strong>我是男生</strong><span>默认开启蛋白、训练与代谢随访相关目标。</span></button>
+            <button data-gender="female"><strong>我是女生</strong><span>默认开启周期相关提醒；图鉴里会有温柔向贴纸。</span></button>
+          </div>
+        </div>
+
+        <div class="flow" id="flow-connect">
+          <h1 style="margin-top:48px;">连接健康数据</h1>
+          <p>像 Muse 连接邮箱/日历一样，这里先接 Apple Health。需要你确认后才会同步。</p>
+          <div class="pick">
+            <button id="connectHealth"><strong>连接 Apple Health</strong><span>睡眠、步数自动同步（演示）。</span></button>
+            <button id="skipConnect"><strong>稍后再说</strong><span>先用手动记餐和图鉴跑起来。</span></button>
+          </div>
+        </div>
+
+        <div class="top" id="mainTop" style="display:none;">
+          <button class="agent" id="openSheet">
+            <div class="avatar" id="avatarFace"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="38" rx="16" ry="14" fill="#FDBA74"/><circle cx="22" cy="26" r="8" fill="#FDBA74"/><circle cx="42" cy="26" r="8" fill="#FDBA74"/><circle cx="32" cy="32" r="13" fill="#FDBA74"/><circle cx="28" cy="31" r="1.6" fill="#1C1917"/><circle cx="36" cy="31" r="1.6" fill="#1C1917"/><ellipse cx="32" cy="36" rx="2.2" ry="1.6" fill="#FB7185"/></svg></div>
+            <div>
+              <strong id="agentLabel">小绒</strong>
+              <span id="statusLabel">在照看你的健康目标</span>
+            </div>
+          </button>
+          <button class="icon-btn" title="侧边">☰</button>
+        </div>
+
+        <div class="streak-bar" id="streakBar">
+          <div class="streak-dot" id="streakDays">7</div>
+          <div>
+            <strong id="streakTitle">一起照看 · 第 7 天</strong>
+            <em id="streakSub">图鉴 3/9 · 再完成一件解锁新贴纸</em>
+          </div>
+          <button class="warmth" id="albumChip" type="button">图鉴 3/9</button>
+        </div>
+
+        <div class="main" id="mainArea" style="display:none;">
+          <div class="view on" id="view-chat">
+            <div class="bubbles" id="chatLog"></div>
+            <div class="composer">
+              <input id="chatInput" placeholder="跟我说：记一餐 / 今天怎么吃..." />
+              <button class="send" id="sendBtn">↑</button>
+            </div>
+          </div>
+
+          <div class="view" id="view-feed">
+            <div class="eyebrow">FEED · 现在值得你知道</div>
+            <div class="prompt">内容指令：关注睡眠债、热量缺口、新解锁的图鉴<span style="float:right;font-weight:800;color:var(--ink)">编辑</span></div>
+            <div class="card good" id="feedWins">
+              <h3>今日已完成</h3>
+              <p id="feedWinsText">早餐、午餐已记入。对应贴纸已在图鉴里。</p>
+              <div class="wins" id="feedWinPills"></div>
+            </div>
+            <div class="card">
+              <h3>睡眠连欠 3 天</h3>
+              <p>昨晚 5.8h。早睡章还在等你——不逼，只是放在那里。</p>
+              <div class="rowbtns"><button class="mini" data-goto="chat">去讨论</button><button class="mini">有用</button></div>
+            </div>
+            <div class="card">
+              <h3>今日热量还剩约 <span id="kcalLeft">340</span> kcal</h3>
+              <p id="kcalLine">已摄入 1,460 / 1,800。记晚餐可解锁「晚餐章」。</p>
+              <div class="rowbtns"><button class="mini fill" data-idea="dinner">记晚餐 · 解锁贴纸</button><button class="mini" data-goto="chat">去讨论</button></div>
+            </div>
+            <div class="card" id="feedExtra"></div>
+          </div>
+
+          <div class="view" id="view-ideas">
+            <div class="eyebrow">IDEAS · 还有什么值得交给我</div>
+            <div class="idea" id="idea-dinner">
+              <h4>补记今晚晚餐</h4>
+              <p>完成这一步，图鉴里多一张「晚餐章」。很轻，就是一张小贴纸。</p>
+              <div class="rowbtns"><button class="mini fill" data-idea="dinner">交给小绒 · 解锁</button><button class="mini">先不要</button></div>
+            </div>
+            <div class="idea" id="idea-walk">
+              <h4>饭后散步 20 分钟</h4>
+              <p>散完解锁「散步章」，步数也会往前推。</p>
+              <div class="rowbtns"><button class="mini fill" data-idea="walk">开始跟踪 · 解锁</button><button class="mini">改时间</button></div>
+            </div>
+            <div class="idea" id="ideaExtra"></div>
+          </div>
+
+          <div class="view" id="view-goals">
+            <div class="eyebrow">GOALS · 正在追踪</div>
+            <div class="goal">
+              <div class="topr"><div><strong style="font-size:14px;">本周照看节奏</strong><p style="font-size:12px;color:var(--muted);margin-top:2px;">完成每日至少 2 件 · 本周 5/7</p></div><span class="pill ok">节奏不错</span></div>
+              <div class="week">
+                <span class="on">一</span><span class="on">二</span><span class="on">三</span><span class="on">四</span><span class="on today">五</span><span>六</span><span>日</span>
+              </div>
+            </div>
+            <div class="goal">
+              <div class="topr"><div><strong style="font-size:14px;">每日热量控制</strong><p style="font-size:12px;color:var(--muted);margin-top:2px;" id="goalCalText">1,460 / 1,800 kcal</p></div><span class="pill" id="goalCalPill">进行中</span></div>
+              <div class="bar"><i id="goalCalBar" style="width:81%"></i></div>
+            </div>
+            <div class="goal">
+              <div class="topr"><div><strong style="font-size:14px;">睡眠修复</strong><p style="font-size:12px;color:var(--muted);margin-top:2px;">近 3 天均值 5.9h · 目标 7.5h</p></div><span class="pill">需关注</span></div>
+              <div class="bar"><i style="width:42%"></i></div>
+            </div>
+            <div class="goal">
+              <div class="topr"><div><strong style="font-size:14px;">每日步数</strong><p style="font-size:12px;color:var(--muted);margin-top:2px;" id="goalStepText">4,200 / 8,000</p></div><span class="pill" id="goalStepPill">进行中</span></div>
+              <div class="bar"><i id="goalStepBar" style="width:52%"></i></div>
+            </div>
+            <div class="goal" id="goalExtra"></div>
+          </div>
+
+          <div class="view" id="view-library">
+            <div class="eyebrow">LIBRARY · 健康图鉴</div>
+            <div class="card" style="padding-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;">
+                <h3 style="margin:0;">轻量贴纸收藏</h3>
+                <span class="pill ok" id="albumCount">3 / 9</span>
+              </div>
+              <p style="margin-bottom:10px;">完成真实小事解锁。没有稀有度、没有排行——就是一本给自己看的小册子。</p>
+              <div class="album" id="albumGrid"></div>
+            </div>
+            <div class="eyebrow">Artifacts</div>
+            <div class="card">
+              <div class="lib-item"><div><strong>今日餐食日志</strong><br /><span id="libMealMeta">08:10 / 12:35 / 16:05</span></div><span>Markdown</span></div>
+              <div class="lib-item"><div><strong>3 年体检对比</strong><br /><span>甘油三酯 · 尿酸 · 血糖</span></div><span>表格</span></div>
+              <div class="lib-item"><div><strong>本周健康简报</strong><br /><span>脱敏版可公开</span></div><span>报告</span></div>
+              <div class="lib-item" id="libExtra"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabbar" id="tabbar" style="display:none;">
+          <button class="tbtn on" data-tab="chat"><span class="ic">💬</span>Chat</button>
+          <button class="tbtn" data-tab="feed"><span class="ic">📰</span>Feed</button>
+          <button class="tbtn" data-tab="ideas"><span class="ic">💡</span>Ideas</button>
+          <button class="tbtn" data-tab="goals"><span class="ic">🎯</span>Goals</button>
+          <button class="tbtn" data-tab="library"><span class="ic">📒</span>Library</button>
+        </div>
+
+        <div class="sheet" id="sheet">
+          <div class="sheet-card">
+            <div class="sheet-head">
+              <h2 id="sheetTitle">小绒的工作台</h2>
+              <button class="icon-btn" id="closeSheet">✕</button>
+            </div>
+            <div class="seg">
+              <button class="on" data-panel="activity">Activity</button>
+              <button data-panel="upcoming">Upcoming</button>
+              <button data-panel="approvals">Approvals</button>
+              <button data-panel="memory">Memory</button>
+            </div>
+            <div class="panel on" id="panel-activity">
+              <div class="card"><h3>正在做</h3><p>同步今日步数与睡眠；整理图鉴展示。</p></div>
+              <div class="card"><h3>刚做完</h3><p id="activityDone">已根据午餐记录更新剩余热量。</p></div>
+              <div class="card good"><h3>图鉴动态</h3><p id="activityCheer">今天还没解锁新贴纸。去 Ideas 完成一件事试试。</p></div>
+            </div>
+            <div class="panel" id="panel-upcoming">
+              <div class="card"><h3>19:30 · 晚餐提醒</h3><p>还没记晚餐时轻提醒；记完解锁晚餐章。</p></div>
+              <div class="card"><h3>22:45 · 准备睡觉</h3><p>连续不足才提醒；早睡可解锁早睡章。</p></div>
+              <div class="card" id="upcomingExtra"></div>
+            </div>
+            <div class="panel" id="panel-approvals">
+              <div class="card">
+                <h3>连接 Apple Health</h3>
+                <p>只读睡眠与步数。不会改写手机健康数据。</p>
+                <div class="rowbtns"><button class="mini fill" id="approveHealth">批准</button><button class="mini">拒绝</button></div>
+              </div>
+              <div class="card"><h3>生成脱敏周报到 Library</h3><p>隐藏具体医院名与周期细节。</p><div class="rowbtns"><button class="mini fill">批准</button><button class="mini">拒绝</button></div></div>
+            </div>
+            <div class="panel" id="panel-memory">
+              <div class="card"><h3>SOUL.md</h3><p>低压力、不说教；奖励是轻量贴纸，不是积分战争。</p></div>
+              <div class="card"><h3>MEMORY.md</h3><p id="memoryText">档案未设置。</p></div>
+              <div class="card"><h3>激励偏好</h3><p>图鉴收集 · 完成解锁贴纸 · 无排行 / 无稀有度逼氪 · 公开页隐藏周期细节。</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="tag">MUSE + 轻量图鉴</div>
+      <h1>奖励改成「收集贴纸」</h1>
+      <p>Muse 五 Tab 不变。激励主轴收成一本很轻的健康图鉴：做一件真事，就多一张小贴纸。不做积分、稀有度、排行榜。</p>
+      <ul>
+        <li><strong>图鉴</strong>：住在 Library，3×3 小格，已解锁 / 未解锁一眼可见</li>
+        <li><strong>解锁</strong>：记餐、散步、补水/训练 → Toast「解锁图鉴」</li>
+        <li><strong>顶栏</strong>：显示「图鉴 x/y」，点一下跳到 Library</li>
+        <li><strong>档案差</strong>：女生有温柔向贴纸位，男生有训练贴纸位</li>
+      </ul>
+      <div class="map">
+        <div><strong>奖励形态</strong>轻量贴纸 / 图鉴收集</div>
+        <div><strong>不是</strong>积分战 · 排行榜 · 强迫打卡</div>
+        <div><strong>存放</strong>Library · 健康图鉴</div>
+        <div><strong>触发</strong>Ideas / Chat 完成真实动作</div>
+      </div>
+      <div class="note">试玩：进 App → Ideas 点「解锁」→ 看 Toast → 打开 Library 看新贴纸亮起。</div>
+      <p style="margin-top:12px;font-size:12.5px;color:var(--muted);">调研映射见 <code>Muse调研_映射健康助理.md</code></p>
+    </aside>
+  </div>
+
+  <script>
+    const CATALOG = [
+      { id: "streak7", name: "七日照看", glyph: "🧡", hint: "连续照看", unlock: true },
+      { id: "breakfast", name: "早餐章", glyph: "🥐", hint: "记过早餐", unlock: true },
+      { id: "lunch", name: "午餐章", glyph: "🥗", hint: "记过午餐", unlock: true },
+      { id: "dinner", name: "晚餐章", glyph: "🍲", hint: "记晚餐解锁", unlock: false, key: "dinner" },
+      { id: "walk", name: "散步章", glyph: "🚶", hint: "散步解锁", unlock: false, key: "walk" },
+      { id: "water", name: "补水章", glyph: "💧", hint: "女生档案", unlock: false, key: "water", gender: "female" },
+      { id: "train", name: "训练章", glyph: "🏋️", hint: "男生档案", unlock: false, key: "train", gender: "male" },
+      { id: "sleep", name: "早睡章", glyph: "🌙", hint: "尚未解锁", unlock: false },
+      { id: "checkup", name: "体检章", glyph: "📋", hint: "归档体检", unlock: false }
+    ];
+
+    const state = {
+      name: "小绒",
+      gender: null,
+      healthConnected: false,
+      streak: 7,
+      cheers: 0,
+      done: { breakfast: true, lunch: true, dinner: false, walk: false, water: false, train: false },
+      album: Object.fromEntries(CATALOG.map(c => [c.id, !!c.unlock])),
+      lastUnlock: null,
+      kcalIn: 1460,
+      kcalGoal: 1800,
+      steps: 4200,
+      stepGoal: 8000
+    };
+
+    function visibleCatalog() {
+      return CATALOG.filter(c => !c.gender || c.gender === state.gender);
+    }
+
+    function albumStats() {
+      const list = visibleCatalog();
+      const got = list.filter(c => state.album[c.id]).length;
+      return { got, total: list.length };
+    }
+
+    function showFlow(id) {
+      document.querySelectorAll(".flow").forEach(f => f.classList.remove("on"));
+      if (id) document.getElementById(id).classList.add("on");
+    }
+
+    function enterApp() {
+      showFlow(null);
+      document.getElementById("mainTop").style.display = "flex";
+      document.getElementById("streakBar").classList.add("on");
+      document.getElementById("mainArea").style.display = "block";
+      document.getElementById("tabbar").style.display = "grid";
+      document.getElementById("agentLabel").textContent = state.name;
+      document.getElementById("sheetTitle").textContent = state.name + "的工作台";
+      // gender-specific default: hide opposite stamp
+      if (state.gender === "female") state.album.train = false;
+      if (state.gender === "male") state.album.water = false;
+      renderAll();
+      seedChat();
+      switchTab("chat");
+    }
+
+    function doneCount() {
+      return ["breakfast","lunch","dinner","walk"].filter(k => state.done[k]).length;
+    }
+
+    function renderAlbum() {
+      const { got, total } = albumStats();
+      document.getElementById("albumCount").textContent = `${got} / ${total}`;
+      document.getElementById("albumChip").textContent = `图鉴 ${got}/${total}`;
+      document.getElementById("streakSub").textContent =
+        `图鉴 ${got}/${total} · ${got >= 5 ? "收藏慢慢变厚了" : "再完成一件解锁新贴纸"}`;
+      document.getElementById("activityCheer").textContent =
+        state.lastUnlock
+          ? `刚解锁「${state.lastUnlock}」。今天共庆祝 ${state.cheers} 次。`
+          : `今天还没解锁新贴纸。图鉴进度 ${got}/${total}。`;
+
+      const grid = document.getElementById("albumGrid");
+      grid.innerHTML = visibleCatalog().map(c => {
+        const on = state.album[c.id];
+        const isNew = state.lastUnlock === c.name;
+        return `<div class="stamp ${on ? "on" : "lock"} ${isNew ? "new" : ""}">
+          <div class="glyph">${on ? c.glyph : "？"}</div>
+          <strong>${c.name}</strong>
+          <em>${on ? "已收集" : c.hint}</em>
+        </div>`;
+      }).join("");
+    }
+
+    function renderStreak() {
+      document.getElementById("streakDays").textContent = state.streak;
+      document.getElementById("streakTitle").textContent = `一起照看 · 第 ${state.streak} 天`;
+      renderAlbum();
+    }
+
+    function renderWins() {
+      const pills = [
+        ["breakfast", "早餐✓"],
+        ["lunch", "午餐✓"],
+        ["dinner", "晚餐"],
+        ["walk", "散步"]
+      ].map(([k, label]) =>
+        `<span class="win ${state.done[k] ? "" : "off"}">${state.done[k] ? label : label.replace("✓","")}</span>`
+      ).join("");
+      document.getElementById("feedWinPills").innerHTML = pills;
+      const n = doneCount();
+      document.getElementById("feedWinsText").textContent = n >= 3
+        ? `今天已经做了 ${n} 件，对应贴纸都进图鉴了。`
+        : `早餐、午餐贴纸已亮。再记晚餐或散步，就能多一张。`;
+    }
+
+    function renderGoalsNumbers() {
+      const left = Math.max(0, state.kcalGoal - state.kcalIn);
+      document.getElementById("kcalLeft").textContent = left;
+      document.getElementById("kcalLine").textContent =
+        `已摄入 ${state.kcalIn.toLocaleString()} / ${state.kcalGoal.toLocaleString()}。${state.done.dinner ? "晚餐章已解锁。" : "记晚餐可解锁「晚餐章」。"}`;
+      document.getElementById("goalCalText").textContent = `${state.kcalIn.toLocaleString()} / ${state.kcalGoal.toLocaleString()} kcal`;
+      document.getElementById("goalCalBar").style.width = Math.min(100, Math.round(state.kcalIn / state.kcalGoal * 100)) + "%";
+      document.getElementById("goalCalPill").textContent = state.done.dinner ? "今日稳了" : "进行中";
+      document.getElementById("goalCalPill").className = "pill" + (state.done.dinner ? " ok" : "");
+      document.getElementById("goalStepText").textContent = `${state.steps.toLocaleString()} / ${state.stepGoal.toLocaleString()}`;
+      document.getElementById("goalStepBar").style.width = Math.min(100, Math.round(state.steps / state.stepGoal * 100)) + "%";
+      document.getElementById("goalStepPill").textContent = state.done.walk ? "接近达标" : "进行中";
+      document.getElementById("goalStepPill").className = "pill" + (state.done.walk ? " ok" : "");
+      if (state.done.dinner) document.getElementById("libMealMeta").textContent = "08:10 / 12:35 / 19:40";
+    }
+
+    function renderProfileDependent() {
+      const female = state.gender === "female";
+      document.getElementById("feedExtra").innerHTML = female
+        ? `<h3>排卵期窗口</h3><p>周期第 14 天。Feed 只提示一次；补水可解锁「补水章」。</p><div class="rowbtns"><button class="mini" data-goto="chat">去讨论</button><span class="pill pink">女生档案</span></div>`
+        : `<h3>蛋白进度偏低</h3><p>按男生档案，晚餐优先补蛋白；训练可解锁「训练章」。</p><div class="rowbtns"><button class="mini" data-goto="chat">去讨论</button><span class="pill">男生档案</span></div>`;
+
+      if (!state.done.water && !state.done.train) {
+        document.getElementById("ideaExtra").innerHTML = female
+          ? `<h4>排卵期友好补水</h4><p>完成会解锁「补水章」。很轻的一张贴纸。</p><div class="rowbtns"><button class="mini fill" data-idea="water">交给${state.name} · 解锁</button><button class="mini">先不要</button></div>`
+          : `<h4>今晚力量训练 30 分钟</h4><p>完成解锁「训练章」。太累可改拉伸，贴纸一样给。</p><div class="rowbtns"><button class="mini fill" data-idea="train">交给${state.name} · 解锁</button><button class="mini">改成拉伸</button></div>`;
+        document.getElementById("ideaExtra").classList.remove("done");
+      }
+
+      document.getElementById("goalExtra").innerHTML = female
+        ? `<div class="topr"><div><strong style="font-size:14px;">周期友好作息</strong><p style="font-size:12px;color:var(--muted);margin-top:2px;">排卵期 · 补水与早睡</p></div><span class="pill pink">档案目标</span></div><div class="bar"><i style="width:60%"></i></div>`
+        : `<div class="topr"><div><strong style="font-size:14px;">蛋白与训练</strong><p style="font-size:12px;color:var(--muted);margin-top:2px;">力量训练 / 蛋白达标</p></div><span class="pill">档案目标</span></div><div class="bar"><i style="width:${state.done.train ? 70 : 35}%"></i></div>`;
+
+      document.getElementById("libExtra").innerHTML = female
+        ? `<div><strong>周期护理备忘</strong><br /><span>仅私有 · 不进公开页</span></div><span>笔记</span>`
+        : `<div><strong>训练周计划</strong><br /><span>力量 + 有氧</span></div><span>计划</span>`;
+
+      document.getElementById("upcomingExtra").innerHTML = female
+        ? `<h3>明天 09:00 · 周期温和提醒</h3><p>仅在状态变化时出现，可在 Memory 关闭。</p>`
+        : `<h3>明天 19:00 · 训练提醒</h3><p>可改成周末合并训练。</p>`;
+
+      document.getElementById("memoryText").textContent = female
+        ? `档案：女生。喜欢轻量图鉴收集；排卵期加强补水；公开页隐藏周期细节。`
+        : `档案：男生。喜欢「搞定一件事拿贴纸」；尿酸偏高少嘌呤宵夜。`;
+
+      document.getElementById("statusLabel").textContent = state.healthConnected ? "已连接 Apple Health" : "在照看你的健康目标";
+    }
+
+    function renderAll() {
+      renderStreak();
+      renderWins();
+      renderGoalsNumbers();
+      renderProfileDependent();
+      if (state.done.dinner) markIdeaDone("idea-dinner");
+      if (state.done.walk) markIdeaDone("idea-walk");
+      bindDynamic();
+    }
+
+    function markIdeaDone(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add("done");
+      const btn = el.querySelector("[data-idea]");
+      if (btn) {
+        btn.textContent = "已解锁贴纸";
+        btn.classList.remove("fill");
+        btn.classList.add("warm");
+        btn.disabled = true;
+      }
+    }
+
+    function unlockStamp(id) {
+      const item = CATALOG.find(c => c.id === id);
+      if (!item || state.album[id]) return null;
+      state.album[id] = true;
+      state.lastUnlock = item.name;
+      return item;
+    }
+
+    function celebrateStamp(stamp, extra = "") {
+      state.cheers += 1;
+      const toast = document.getElementById("toast");
+      document.getElementById("toastGlyph").textContent = stamp.glyph;
+      document.getElementById("toastTitle").textContent = `解锁图鉴 · ${stamp.name}`;
+      document.getElementById("toastBody").textContent = extra || `已放进 Library。${state.name} 帮你贴好了。`;
+      toast.classList.add("on");
+      const face = document.getElementById("avatarFace");
+      face.classList.remove("happy");
+      void face.offsetWidth;
+      face.classList.add("happy");
+      spawnConfetti();
+      renderAlbum();
+      setTimeout(() => toast.classList.remove("on"), 2800);
+      document.getElementById("activityDone").textContent = `解锁了「${stamp.name}」。`;
+    }
+
+    function spawnConfetti() {
+      const box = document.getElementById("confetti");
+      box.innerHTML = "";
+      box.classList.add("on");
+      const colors = ["#F97316", "#FB7185", "#34D399", "#FBBF24", "#60A5FA"];
+      for (let i = 0; i < 16; i++) {
+        const d = document.createElement("i");
+        d.style.left = (8 + Math.random() * 84) + "%";
+        d.style.background = colors[i % colors.length];
+        d.style.animationDelay = (Math.random() * 0.25) + "s";
+        box.appendChild(d);
+      }
+      setTimeout(() => box.classList.remove("on"), 1200);
+    }
+
+    function seedChat() {
+      const who = state.gender === "female" ? "按你的女生档案" : "按你的男生档案";
+      const { got, total } = albumStats();
+      document.getElementById("chatLog").innerHTML = `
+        <div class="b cheer">
+          <strong style="font-size:13px;">健康图鉴 · ${got}/${total}</strong>
+          <p style="font-size:12.5px;margin-top:4px;color:#9A3412;">已有的贴纸轻轻摆着。完成小事就能多一张——不是刷分，是收藏。</p>
+          <div class="stamp-row">
+            <div class="stamp-mini"><div class="glyph">🧡</div><strong>七日照看</strong></div>
+            <div class="stamp-mini"><div class="glyph">🥐</div><strong>早餐章</strong></div>
+            <div class="stamp-mini"><div class="glyph">🥗</div><strong>午餐章</strong></div>
+            <div class="stamp-mini" style="opacity:.45;border-style:dashed;"><div class="glyph">？</div><strong>晚餐章</strong></div>
+          </div>
+        </div>
+        <div class="b ai">我是 ${state.name}。已经${who}准备好了。你可以说「记一餐」，或去 Ideas 完成一件事——做完我会给你一张新贴纸。
+          <div class="rich">
+            <strong>今天还能解锁</strong>
+            <p>晚餐章 · 散步章 · ${state.gender === "female" ? "补水章" : "训练章"}</p>
+            <div class="rowbtns">
+              <button class="mini fill" data-idea="dinner">记晚餐解锁</button>
+              <button class="mini warm" data-goto="library">看图鉴</button>
+            </div>
+          </div>
+        </div>`;
+      bindDynamic();
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tbtn").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+      document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "view-" + name));
+    }
+
+    function completeIdea(key) {
+      if (state.done[key]) {
+        switchTab("chat");
+        addBubble("ai", "这张贴纸我们已经有了。要不要再解锁另一张？");
+        return;
+      }
+      const pack = {
+        dinner: {
+          me: "记晚餐",
+          ai: state.gender === "female"
+            ? "晚餐记为：蒸蛋 + 青菜 + 少量杂粮，约 320 kcal。日志写好了——给你「晚餐章」。"
+            : "晚餐记为：鸡胸/鱼肉 + 双份蔬菜，约 330 kcal。蛋白补上了，贴纸也贴上了。",
+          stampId: "dinner",
+          apply: () => { state.done.dinner = true; state.kcalIn += 320; markIdeaDone("idea-dinner"); }
+        },
+        walk: {
+          me: "散步完成",
+          ai: "散步 20 分钟记上了。步数往前推，「散步章」也进图鉴了。",
+          stampId: "walk",
+          apply: () => { state.done.walk = true; state.steps += 2800; markIdeaDone("idea-walk"); }
+        },
+        water: {
+          me: "补水跟上",
+          ai: "补水按 8 杯跟。晚上若还差只提醒一次——「补水章」先给你。",
+          stampId: "water",
+          apply: () => { state.done.water = true; document.getElementById("ideaExtra").classList.add("done"); }
+        },
+        train: {
+          me: "训练完成",
+          ai: "训练勾上了。「训练章」已收集。累的话下次说「改拉伸」就行。",
+          stampId: "train",
+          apply: () => { state.done.train = true; document.getElementById("ideaExtra").classList.add("done"); }
+        }
+      };
+      const item = pack[key];
+      if (!item) return;
+      item.apply();
+      const stamp = unlockStamp(item.stampId);
+      renderAll();
+      switchTab("chat");
+      addBubble("me", item.me);
+      setTimeout(() => {
+        if (stamp) {
+          addCheerBubble(`解锁 · ${stamp.name}`, `${stamp.glyph} 已放进 Library 图鉴`);
+          celebrateStamp(stamp);
+        }
+        addBubble("ai", item.ai);
+      }, 220);
+    }
+
+    function bindDynamic() {
+      document.querySelectorAll("[data-goto]").forEach(btn => {
+        btn.onclick = () => switchTab(btn.dataset.goto);
+      });
+      document.querySelectorAll("[data-idea]").forEach(btn => {
+        if (btn.disabled) return;
+        btn.onclick = () => completeIdea(btn.dataset.idea);
+      });
+    }
+
+    function addBubble(role, text) {
+      const div = document.createElement("div");
+      div.className = "b " + (role === "me" ? "me" : "ai");
+      div.textContent = text;
+      document.getElementById("chatLog").appendChild(div);
+      document.getElementById("mainArea").scrollTop = 9999;
+    }
+
+    function addCheerBubble(title, body) {
+      const div = document.createElement("div");
+      div.className = "b cheer";
+      div.innerHTML = `<strong style="font-size:13px;">${title}</strong><p style="font-size:12.5px;margin-top:4px;color:#9A3412;">${body}</p>`;
+      document.getElementById("chatLog").appendChild(div);
+    }
+
+    document.getElementById("toName").onclick = () => showFlow("flow-name");
+    document.getElementById("toGender").onclick = () => {
+      state.name = document.getElementById("agentName").value.trim() || "小绒";
+      showFlow("flow-gender");
+    };
+    document.querySelectorAll("[data-gender]").forEach(btn => {
+      btn.onclick = () => {
+        state.gender = btn.dataset.gender;
+        showFlow("flow-connect");
+      };
+    });
+    document.getElementById("connectHealth").onclick = () => {
+      state.healthConnected = true;
+      enterApp();
+      setTimeout(() => {
+        document.getElementById("sheet").classList.add("on");
+        document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.panel === "approvals"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "panel-approvals"));
+      }, 400);
+    };
+    document.getElementById("skipConnect").onclick = () => enterApp();
+    document.getElementById("approveHealth").onclick = () => {
+      state.healthConnected = true;
+      document.getElementById("statusLabel").textContent = "已连接 Apple Health";
+      document.getElementById("sheet").classList.remove("on");
+      addBubble("ai", "Apple Health 接上了。之后步数和睡眠会更准时，图鉴也能更快亮起来。");
+    };
+
+    document.querySelectorAll(".tbtn").forEach(btn => {
+      btn.onclick = () => switchTab(btn.dataset.tab);
+    });
+    document.getElementById("albumChip").onclick = () => switchTab("library");
+    document.getElementById("openSheet").onclick = () => document.getElementById("sheet").classList.add("on");
+    document.getElementById("closeSheet").onclick = () => document.getElementById("sheet").classList.remove("on");
+    document.getElementById("sheet").addEventListener("click", e => {
+      if (e.target.id === "sheet") e.currentTarget.classList.remove("on");
+    });
+    document.querySelectorAll(".seg button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b === btn));
+        document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "panel-" + btn.dataset.panel));
+      };
+    });
+
+    document.getElementById("sendBtn").onclick = () => {
+      const input = document.getElementById("chatInput");
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = "";
+      addBubble("me", val);
+      if (val.includes("餐") || val.includes("吃")) { completeIdea("dinner"); return; }
+      if (val.includes("散步") || val.includes("走")) { completeIdea("walk"); return; }
+      if (val.includes("图鉴") || val.includes("贴纸")) {
+        switchTab("library");
+        setTimeout(() => addBubble("ai", "图鉴在 Library。已解锁的会亮着，还没拿到的是虚线问号。"), 180);
+        return;
+      }
+      let reply = "收到。做完一件小事，我可以给你一张贴纸进图鉴。";
+      if (val.includes("睡")) reply = "早睡章还在等你。连续不足时我会提醒，但不逼你今天就解锁。";
+      setTimeout(() => addBubble("ai", reply), 220);
+    };
+    document.getElementById("chatInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") document.getElementById("sendBtn").click();
+    });
+
+    const obs = new MutationObserver(() => bindDynamic());
+    obs.observe(document.getElementById("mainArea"), { childList: true, subtree: true });
+    bindDynamic();
+  </script>
+</body>
+</html>
